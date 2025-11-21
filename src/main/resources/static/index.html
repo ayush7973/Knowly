@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Knowly RAG Assistant</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #111;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background: #4b6aff;
+            text-align: center;
+            padding: 15px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: #1c1c1c;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+        input, button, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 6px;
+            border: none;
+            font-size: 16px;
+        }
+        button {
+            background: #4b6aff;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #354ed6;
+        }
+        #answerBox {
+            margin-top: 15px;
+            padding: 15px;
+            min-height: 100px;
+            border-radius: 6px;
+            background: #222;
+            border: 1px solid #333;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>Knowly Resume RAG Chatbot</header>
+
+<div class="container">
+
+    <h3>📤 Upload Resume (PDF / DOCX)</h3>
+    <input type="file" id="resumeInput" accept=".pdf,.doc,.docx">
+    <button onclick="uploadResume()">Upload</button>
+    <p id="uploadStatus"></p>
+
+    <hr style="margin:25px 0; border-color:#333;">
+
+    <h3>💬 Ask a Question</h3>
+    <textarea id="question" rows="3" placeholder="Example: What skills does the candidate have?"></textarea>
+    <button onclick="askQuestion()">Ask</button>
+
+    <div id="answerBox"></div>
+</div>
+
+<script>
+    const BASE_URL = "http://localhost:8081";  // ✅ backend port
+
+    async function uploadResume() {
+        const file = document.getElementById("resumeInput").files[0];
+        if (!file) {
+            document.getElementById("uploadStatus").innerText = "⚠️ Select a file first.";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        document.getElementById("uploadStatus").innerText = "⏳ Uploading...";
+
+        try {
+            const res = await fetch(`${BASE_URL}/resume/upload`, {
+                method: "POST",
+                body: formData
+            });
+
+            const text = await res.text();
+            document.getElementById("uploadStatus").innerText = "✅ " + text;
+        } catch (err) {
+            document.getElementById("uploadStatus").innerText = "❌ Error: " + err;
+        }
+    }
+
+    async function askQuestion() {
+        const question = document.getElementById("question").value.trim();
+        if (!question) return;
+
+        document.getElementById("answerBox").innerText = "⏳ Thinking...";
+
+        try {
+            const res = await fetch(`${BASE_URL}/chat?q=` + encodeURIComponent(question));
+            const answer = await res.text();
+            document.getElementById("answerBox").innerText = answer;
+        } catch (err) {
+            document.getElementById("answerBox").innerText = "❌ Error: " + err;
+        }
+    }
+</script>
+
+</body>
+</html>
